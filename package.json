@@ -1,0 +1,41 @@
+{
+  "name": "left-brain",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "node scripts/dev.mjs",
+    "start:api": "node server/index.mjs",
+    "start:client": "ng serve --proxy-config proxy.conf.json",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "test:api": "vitest run server/contexto-validator.test.mjs server/autenticacao.test.mjs"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "packageManager": "npm@11.21.3",
+  "dependencies": {
+    "@2toad/profanity": "^3.3.0",
+    "@andsfonseca/palavras-pt-br": "^1.0.8",
+    "@angular/common": "^22.0.0",
+    "@angular/compiler": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/forms": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0",
+    "@angular/router": "^22.0.0",
+    "@bielgennaro/content-moderation": "^1.1.2",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.0.7",
+    "@angular/cli": "^22.0.7",
+    "@angular/compiler-cli": "^22.0.0",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.8"
+  }
+}

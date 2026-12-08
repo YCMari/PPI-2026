@@ -1,0 +1,40 @@
+<div class="conta-pagina">
+  <a class="conta-voltar" routerLink="/" aria-label="Voltar ao início">← Início</a>
+  <main class="conta-cartao configurar-cartao">
+    <a class="conta-marca" routerLink="/"><span aria-hidden="true">🧠</span><b>Left<span>Brained</span></b></a>
+    <span class="conta-etapa">SUA IDENTIDADE · 1 DE 1</span>
+    <h1>Prepare seu perfil</h1>
+    <p class="conta-intro">Seu nome e avatar ajudam a reconhecer sua conta. Você pode mudar os dois quando quiser.</p>
+
+    <section class="perfil-previa" aria-live="polite" aria-label="Prévia do perfil">
+      <span class="avatar-previa" [attr.aria-label]="'Avatar: '+nomeAnimal(formulario.controls.avatar.value)">{{ formulario.controls.avatar.value }}</span>
+      <strong>{{ formulario.controls.username.value || 'Escolha seu nome' }}</strong>
+      <small>{{ nomeAnimal(formulario.controls.avatar.value) }}</small>
+    </section>
+
+    @if (erro()) { <p class="conta-erro" role="alert">{{ erro() }}</p> }
+
+    <form [formGroup]="formulario" (ngSubmit)="confirmar()" novalidate>
+      <div class="campo-titulo"><label for="nome-usuario">Seu nome de usuário</label><span>{{ formulario.controls.username.value.length }}/24</span></div>
+      <input id="nome-usuario" formControlName="username" maxlength="24" autocomplete="nickname" aria-describedby="dica-nome">
+      <small id="dica-nome" class="campo-ajuda">Use de 2 a 24 letras, números, espaços ou hífens.</small>
+      @if (formulario.controls.username.touched && formulario.controls.username.invalid) {
+        <small class="campo-erro">Digite um nome válido com pelo menos 2 caracteres.</small>
+      }
+
+      <div class="campo-titulo avatar-titulo"><span>Escolha seu animal</span><button class="embaralhar" type="button" (click)="embaralharAvatar()">⤨ Embaralhar</button></div>
+      <div class="galeria-animais" role="group" aria-label="Avatares de animais">
+        @for (animal of animais; track animal.emoji) {
+          <button type="button" [class.selecionado]="formulario.controls.avatar.value === animal.emoji" [attr.aria-pressed]="formulario.controls.avatar.value === animal.emoji" [attr.aria-label]="'Usar avatar '+animal.nome" (click)="formulario.controls.avatar.setValue(animal.emoji)">
+            {{ animal.emoji }}
+          </button>
+        }
+      </div>
+
+      <div class="acoes-perfil">
+        <button class="acao-primaria" type="submit" [disabled]="enviando() || formulario.invalid">{{ enviando() ? 'Salvando...' : 'Confirmar' }}</button>
+        <button class="acao-secundaria" type="button" [disabled]="enviando()" (click)="pular()">Pular</button>
+      </div>
+    </form>
+  </main>
+</div>

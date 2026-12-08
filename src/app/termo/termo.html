@@ -1,0 +1,39 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="rodada-pagina">
+    <header class="rodada-cabecalho"><button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button><span class="rodada-categoria">{{ jogo.categoria }}</span></header>
+    <section class="rodada-cartao">
+      <div class="rodada-titulo"><span class="rodada-icone marinho">{{ jogo.icone }}</span><div><small>{{ jogo.categoria }} · JOGO RÁPIDO</small><h1>{{ jogo.titulo }}</h1></div></div>
+      @if (!iniciada) {
+        <div class="jogo-introducao">
+          <div class="introducao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span><h2>Adivinhe a palavra secreta</h2>
+            <p>Use as cores como pista: verde indica a posição certa, amarelo indica uma letra em outra posição.</p>
+            <label for="dificuldade-termo">Nível de dificuldade</label>
+            <select id="dificuldade-termo" [(ngModel)]="dificuldade"><option>Fácil</option><option>Médio</option><option>Difícil</option></select>
+            <div class="nivel-previa"><span>✦ {{ dificuldade }}</span><span>▦ Até 6 tentativas</span></div>
+            @if (retorno && !iniciada) { <p class="retorno" role="status">{{ retorno }}</p> }
+            <button class="principal-botao introducao-inicio" type="button" [disabled]="carregandoDesafio" (click)="iniciarRodada()">
+              {{ carregandoDesafio ? 'Carregando vocabulário...' : 'Começar partida' }} <span>→</span>
+            </button>
+          </div>
+          <div class="jogo-introducao-arte marinho" aria-hidden="true"><div class="previa-pecas"><span class="correta">L</span><span class="presente">E</span><span>?</span><span>?</span></div><span class="arte-brilho">✦</span></div>
+        </div>
+      } @else {
+        <div class="jogo-estatisticas"><span>⏱ <strong>{{ tempoFormatado() }}</strong></span><span>Tentativas <strong>{{ tentativasTermo.length }} / 6</strong></span><span class="dificuldade-estatistica">{{ dificuldade }}</span><div class="rodada-controles"><app-controles-partida [pausada]="pausada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida></div></div>
+        @if (!finalizada && !pausada) {
+          <div class="atividade-cabecalho"><span class="atividade-icone marinho">🔤</span><div><h2>Descubra a palavra</h2><p>Verde: posição certa · Amarelo: aparece em outra posição</p></div></div>
+          <div class="termo-linhas">
+            @for (palpite of tentativasTermo; track $index) { <div class="termo-row">@for (letra of palpite.split(''); track $index) { <span [class]="classeLetraTermo(letra, $index, palpite)">{{ letra }}</span> }</div> }
+            @if (tentativasTermo.length < 6) { <div class="termo-row linha-atual">@for (indice of posicoesTermo(); track indice) { <span>{{ resposta[indice] || '' }}</span> }</div> }
+          </div>
+          <div class="teclado">@for (letra of teclado; track letra) { <button type="button" [class]="classeTeclaTermo(letra)" [disabled]="pausada" (click)="adicionarLetra(letra)">{{ letra }}</button> }<button class="tecla-larga" type="button" (click)="removerLetra()">⌫</button></div>
+          <div class="termo-acoes"><span>{{ tentativasTermo.length }} / 6 tentativas</span><button class="secundario-botao" [disabled]="resposta.length !== palavraTermo.length || validandoPalpite" type="button" (click)="enviarResposta()">{{ validandoPalpite ? 'Validando...' : 'Enviar palavra' }}</button></div>
+        }
+        @if (retorno) { <p class="retorno" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) { <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div> }
+        @if (finalizada) { <div class="resultado-resumo"><div><small>Resultado</small><strong>{{ venceu ? 'Concluída!' : 'Boa tentativa!' }}</strong></div><div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div><div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div></div><div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div> }
+      }
+    </section>
+    <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+  </section>
+}

@@ -1,0 +1,121 @@
+@if (estaNaRotaConta()) {
+  <router-outlet />
+} @else {
+<div class="estrutura" [class.grande-texto]="tamanhoFonte() === 'grande'" [class.muito-grande-texto]="tamanhoFonte() === 'muito-grande'" [class.alto-contraste]="altoContraste()" [class.simplificada-leitura]="leituraSimplificada()">
+  <aside class="barra-lateral">
+    <button class="marca" type="button" aria-label="LeftBrained início" (click)="abrirPagina('Início')">
+      <span class="marca-cerebro">🧠</span><span class="marca-titulo">Left<span>Brained</span></span>
+    </button>
+    <nav aria-label="Navegação principal">
+      @for (item of navegacao; track item.nome) {
+        <button class="navegacao-item" type="button" [class.ativa]="pagina() === item.nome" (click)="abrirPagina(item.nome)">
+          <span>{{ item.icone }}</span>{{ item.nome }}
+        </button>
+      }
+    </nav>
+    <div class="barra-lateral-mascote"><span>🧠</span><small>Sua mente<br>em movimento!</small></div>
+    <div class="barra-lateral-rodape">Feito para aprender<br><b>um dia de cada vez 💜</b></div>
+  </aside>
+
+  <main class="principal">
+    <header class="barra-superior">
+      @if (!estaNaRotaJogos()) {
+        <label class="busca"><span>⌕</span><input placeholder="Buscar jogos..." aria-label="Buscar jogos" [ngModel]="busca()" (ngModelChange)="busca.set($event); abrirPagina('Jogos')">@if (busca()) { <button type="button" aria-label="Limpar busca" (click)="busca.set(''); abrirPagina('Jogos')">×</button> }</label>
+      }
+      <div class="superior-direito">
+        @if (estadoSessao() === 'loading') {
+          <span class="conta-carregando" role="status" aria-live="polite"><i></i>Carregando conta...</span>
+        } @else if (estadoSessao() === 'error') {
+          <button class="conta-tentar" type="button" (click)="recarregarSessao()">Não foi possível carregar sua conta · Tentar novamente</button>
+        } @else if (usuario(); as conta) {
+          <a class="conta-usuario" routerLink="/perfil" [attr.aria-label]="'Abrir perfil de '+conta.username">
+            <span aria-hidden="true">{{ conta.avatar }}</span><b>{{ conta.username }}</b><i aria-hidden="true">⌄</i>
+          </a>
+        } @else {
+          <a class="conta-acesso" routerLink="/entrar">Entrar ou cadastrar</a>
+        }
+      </div>
+    </header>
+
+    @if (estaNaRotaJogos()) {
+      <div class="fundo-padrao-jogos" aria-hidden="true">
+        <span class="detalhe-estrela estrela-a">✦</span>
+        <span class="detalhe-estrela estrela-b">★</span>
+        <span class="detalhe-estrela estrela-c">✦</span>
+        <span class="peca-padrao peca-a">A</span>
+        <span class="peca-padrao peca-b">R</span>
+        <span class="peca-padrao peca-c">S</span>
+        <span class="peca-padrao peca-d">N</span>
+        <span class="onda-padrao onda-a"></span>
+        <span class="onda-padrao onda-b"></span>
+      </div>
+      <router-outlet />
+    } @else if (estaNaRotaPerfil()) {
+      <router-outlet />
+    } @else if (pagina() === 'Início') {
+      <section class="destaque">
+        <div class="destaque-copy"><span class="sobretitulo">UM TREINO LEVE, UM GRANDE PASSO</span><h1>Treine sua mente<br>de forma <em>divertida!</em></h1><p>Jogue, evolua e descubra todo o seu potencial com o LeftBrained.</p><button class="destaque-botao" type="button" (click)="abrirPagina('Jogos')">Explorar jogos <b>→</b></button></div>
+        <div class="destaque-arte" aria-hidden="true"><span class="brilho">✦</span><span class="letra-cartao">A</span><span class="cerebro-arte">🧠</span><span class="numero-cartao">7</span><span class="mini-grade">8<br>3<br>5</span></div>
+      </section>
+
+      <div class="secao-cabecalho"><h2><span>✨</span> Jogos para todos os gostos</h2></div>
+      <section class="categorias" aria-label="Habilidades trabalhadas nos jogos">
+        @for (item of categorias; track item.nome) {
+          <article class="categoria-cartao" [class]="'categoria-cartao '+item.cor"><span aria-hidden="true">{{ item.icone }}</span><b>{{ item.nome }}</b><small>{{ item.descricaoBreve }}</small></article>
+        }
+      </section>
+
+      <div class="secao-cabecalho destaque-cabecalho"><h2>🎮 Todos os jogos</h2><button class="contorno-link" type="button" (click)="abrirPagina('Jogos')">Abrir catálogo →</button></div>
+      <section class="inicio-jogos-grade" aria-label="Jogos disponíveis">
+        @for (jogo of jogos; track jogo.id) {
+          <article class="jogo-cartao">
+            <div class="jogo-arte" [class]="'jogo-arte '+jogo.cor">
+              <span class="jogo-icone">{{ jogo.icone }}</span>
+              <span class="dificuldade-etiqueta">{{ jogo.dificuldade }}</span>
+              <span class="arte-brilho" aria-hidden="true">✦</span>
+            </div>
+            <div class="jogo-corpo">
+              <small>{{ jogo.categoria }}</small>
+              <h3>{{ jogo.titulo }}</h3>
+              <p>{{ jogo.descricao }}</p>
+              <button class="jogar-botao" type="button" (click)="abrirJogo(jogo)">Jogar agora <span>→</span></button>
+            </div>
+          </article>
+        }
+      </section>
+      <section class="rapidas-estatisticas"><div><i class="estatistica-roxo">🎮</i><b>{{ partidasConcluidas() }}<small>partidas jogadas</small></b></div><div><i class="estatistica-amarelo">⭐</i><b>{{ pontuacaoTotal() }}<small>pontos conquistados</small></b></div><div><i class="estatistica-verde">🔥</i><b>{{ partidasDeHoje() }}<small>treinos de hoje</small></b></div><button type="button" (click)="abrirPagina('Meu Progresso')">Acompanhar evolução →</button></section>
+    } @else if (pagina() === 'Meu Progresso') {
+      <section class="pagina-secao"><div class="pagina-titulo"><div><span class="sobretitulo roxo">CADA PARTIDA CONTA</span><h1>Meu progresso 📈</h1><p>Veja como você está evoluindo com seus treinos.</p></div></div>
+        <div class="resumo"><article><span>🎮</span><b>{{ partidasConcluidas() }}</b><small>partidas concluídas</small></article><article><span>⭐</span><b>{{ pontuacaoTotal() }}</b><small>pontos acumulados</small></article><article><span>🎯</span><b>{{ historico().length ? historico()[0].precisao : 0 }}%</b><small>precisão recente</small></article></div>
+        <section class="painel"><div class="painel-cabecalho"><div><h2>Atividades recentes</h2><p>Seu histórico fica salvo neste dispositivo.</p></div><span>Últimas partidas</span></div>
+          @if (historico().length) { @for (resultado of historico(); track $index) { <div class="historico-row"><i>🧩</i><div><b>{{ resultado.titulo }}</b><small>{{ resultado.data }} · {{ resultado.duracao }}</small></div><span>{{ resultado.precisao }}% acertos</span><strong>+{{ resultado.pontuacao }} pts</strong></div> } }
+          @else { <div class="vazio compacto"><span>🌱</span><h2>Sua evolução começa aqui</h2><p>Conclua uma partida e seus resultados aparecerão nesta lista.</p><button class="principal-botao" type="button" (click)="abrirPagina('Jogos')">Escolher um jogo</button></div> }
+        </section><p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+      </section>
+    } @else if (pagina() === 'Metas') {
+      <section class="pagina-secao"><div class="pagina-titulo"><div><span class="sobretitulo roxo">CONSTÂNCIA SEM PRESSA</span><h1>Minhas metas 🎯</h1><p>Pequenos momentos de treino podem fazer parte do seu dia.</p></div></div>
+        <div class="meta-disposicao"><article class="meta-destaque"><span>🌟</span><h2>Meta diária</h2><p>Conclua {{ metaDiaria() }} {{ metaDiaria() === 1 ? 'partida' : 'partidas' }} hoje para cumprir sua meta.</p><div class="meta-numero">{{ partidasDeHoje() }}<small> / {{ metaDiaria() }}</small></div><div class="meta-trilha"><span [style.width.%]="percentualProgresso()"></span></div><b>{{ partidasDeHoje() >= metaDiaria() ? 'Meta cumprida! Muito bem! 🎉' : 'Você está no caminho certo!' }}</b><button class="principal-botao" type="button" (click)="abrirPagina('Jogos')">Jogar uma partida</button></article>
+          <article class="painel meta-configuracoes"><span>⚙️</span><h2>Escolha uma meta gentil</h2><p>Defina quantas partidas quer jogar por dia. Você pode mudar quando quiser.</p><label for="meta-diaria">Partidas por dia</label><select id="meta-diaria" [value]="metaDiaria()" (change)="definirMeta($any($event.target).value)">@for (meta of [1,2,3,4,5]; track meta) { <option [value]="meta">{{ meta }} {{ meta === 1 ? 'partida' : 'partidas' }}</option> }</select><small>💜 Sem cobranças: o importante é se divertir.</small></article></div>
+        <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+      </section>
+    } @else if (pagina() === 'Configurações') {
+      <section class="pagina-secao"><div class="pagina-titulo"><div><span class="sobretitulo roxo">DO SEU JEITO</span><h1>Configurações ⚙️</h1><p>Personalize a experiência para ficar confortável para você.</p></div></div>
+        <section class="painel configuracoes"><div class="configuracao-row"><div><b>Tamanho do texto</b><p>Ajuste a leitura em todas as telas.</p></div><div class="fonte-opcoes"><button [class.selecionada]="tamanhoFonte() === 'normal'" type="button" (click)="definirTamanhoFonte('normal')">Padrão</button><button [class.selecionada]="tamanhoFonte() === 'grande'" type="button" (click)="definirTamanhoFonte('grande')">Maior</button><button [class.selecionada]="tamanhoFonte() === 'muito-grande'" type="button" (click)="definirTamanhoFonte('muito-grande')">Bem maior</button></div></div>
+          <div class="configuracao-row"><div><b>Alto contraste</b><p>Realce cores e contornos para facilitar a visualização.</p></div><button class="alternador" type="button" role="switch" [attr.aria-checked]="altoContraste()" [class.ativo]="altoContraste()" (click)="alternarContraste()"><i></i>{{ altoContraste() ? 'Ativado' : 'Desativado' }}</button></div>
+          <div class="configuracao-row"><div><b>Leitura simplificada</b><p>Reduza elementos decorativos e mantenha o foco no conteúdo.</p></div><button class="alternador" type="button" role="switch" [attr.aria-checked]="leituraSimplificada()" [class.ativo]="leituraSimplificada()" (click)="alternarLeituraSimplificada()"><i></i>{{ leituraSimplificada() ? 'Ativada' : 'Desativada' }}</button></div>
+          <p class="acesso-nota">♿ Suas preferências são salvas neste dispositivo e aplicadas às telas compatíveis.</p>
+        </section>
+      </section>
+    } @else {
+      <section class="pagina-secao"><div class="pagina-titulo"><div><span class="sobretitulo roxo">ESTAMOS AQUI PARA AJUDAR</span><h1>Como podemos ajudar? 💡</h1><p>Escolha um jogo, leia as instruções e divirta-se.</p></div></div><div class="ajuda-grade">
+        <article class="painel"><span>🎮</span><h2>Como jogar?</h2><p>Escolha uma categoria ou pesquise um jogo. Antes de cada partida, você verá instruções e poderá selecionar uma dificuldade.</p><button class="contorno-link" type="button" (click)="abrirPagina('Jogos')">Explorar jogos →</button></article>
+        <article class="painel"><span>📊</span><h2>Onde vejo meus resultados?</h2><p>As partidas feitas neste dispositivo aparecem em “Meu Progresso”.</p><button class="contorno-link" type="button" (click)="abrirPagina('Meu Progresso')">Ver progresso →</button></article>
+        <article class="painel ajuda-nota"><span>💜</span><h2>Um lembrete importante</h2><p>Os jogos são recreativos e de estímulo cognitivo. Eles não substituem avaliação, diagnóstico ou tratamento médico.</p></article>
+      </div></section>
+    }
+    <footer><span>© 2026 LeftBrained</span><span>Treino leve, mente ativa 💜</span></footer>
+  </main>
+</div>
+}
+
+@if (aviso()) { <div class="aviso" role="status">{{ aviso() }}</div> }

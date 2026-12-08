@@ -1,0 +1,61 @@
+<div class="conta-pagina perfil-pagina">
+  <a class="perfil-voltar" routerLink="/">← Voltar aos jogos</a>
+  <main class="perfil-cartao">
+    <a class="perfil-marca" routerLink="/"><span aria-hidden="true">🧠</span><b>Left<span>Brained</span></b></a>
+    @if (usuario(); as conta) {
+      <header class="perfil-cabecalho">
+        <div>
+          <span class="perfil-etapa">SUA CONTA</span>
+          <h1>Seu perfil</h1>
+          <p>Gerencie sua identidade no LeftBrained.</p>
+        </div>
+        @if (!editando()) {
+          <button class="perfil-editar" type="button" (click)="editar()">Editar perfil</button>
+        }
+      </header>
+
+      @if (erro()) { <p class="perfil-erro" role="alert">{{ erro() }}</p> }
+
+      @if (editando()) {
+        <form class="perfil-edicao" [formGroup]="formulario" (ngSubmit)="salvarAlteracoes()" novalidate>
+          <section class="perfil-identidade previa-edicao" aria-live="polite">
+            <span class="perfil-avatar" [attr.aria-label]="'Avatar: '+nomeAnimal(formulario.controls.avatar.value)">{{ formulario.controls.avatar.value }}</span>
+            <strong>{{ formulario.controls.username.value || 'Seu nome de usuário' }}</strong>
+            <small>{{ nomeAnimal(formulario.controls.avatar.value) }}</small>
+          </section>
+          <div class="campo-titulo"><label for="perfil-nome">Nome de usuário</label><span>{{ formulario.controls.username.value.length }}/24</span></div>
+          <input id="perfil-nome" formControlName="username" maxlength="24" autocomplete="nickname" aria-describedby="perfil-nome-ajuda">
+          <small id="perfil-nome-ajuda" class="perfil-ajuda">De 2 a 24 letras, números, espaços ou hífens.</small>
+          @if (formulario.controls.username.touched && formulario.controls.username.invalid) {
+            <small class="perfil-campo-erro">Digite um nome válido com pelo menos 2 caracteres.</small>
+          }
+          <span class="campo-titulo">Escolha um animal</span>
+          <div class="perfil-animais" role="group" aria-label="Avatares de animais">
+            @for (animal of animais; track animal.emoji) {
+              <button type="button" [class.selecionado]="formulario.controls.avatar.value === animal.emoji" [attr.aria-pressed]="formulario.controls.avatar.value === animal.emoji" [attr.aria-label]="'Usar avatar '+animal.nome" (click)="formulario.controls.avatar.setValue(animal.emoji)">
+                {{ animal.emoji }}
+              </button>
+            }
+          </div>
+          <div class="perfil-acoes">
+            <button class="perfil-salvar" type="submit" [disabled]="salvando() || formulario.invalid">{{ salvando() ? 'Salvando...' : 'Salvar alterações' }}</button>
+            <button class="perfil-cancelar" type="button" [disabled]="salvando()" (click)="cancelar()">Cancelar</button>
+          </div>
+        </form>
+      } @else {
+        <section class="perfil-identidade">
+          <span class="perfil-avatar" [attr.aria-label]="'Avatar: '+nomeAnimal(conta.avatar)">{{ conta.avatar }}</span>
+          <h2>{{ conta.username }}</h2>
+          <p>{{ conta.email }}</p>
+        </section>
+        <section class="perfil-detalhes" aria-label="Informações da conta">
+          <div><span>Provedor de login</span><strong>{{ conta.provider === 'email' ? 'E-mail e senha' : conta.provider }}</strong></div>
+          <div><span>Conta criada</span><strong>{{ formatarData(conta.createdAt) }}</strong></div>
+        </section>
+        <p class="perfil-nota">Seu perfil e suas informações são salvos na sua conta.</p>
+      }
+
+      <button class="perfil-sair" type="button" [disabled]="saindo()" (click)="sair()">{{ saindo() ? 'Saindo...' : 'Sair da conta' }}</button>
+    }
+  </main>
+</div>

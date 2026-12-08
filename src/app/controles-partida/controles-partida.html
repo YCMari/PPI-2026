@@ -1,0 +1,49 @@
+<div class="controles-partida" role="group" aria-label="Controles da partida">
+  @if (confirmandoAcao) {
+    <div class="confirmacao-controle" role="alertdialog" aria-label="Confirmar ação">
+      <span>{{ confirmandoAcao === 'reiniciar' ? 'Reiniciar e perder o progresso?' : 'Voltar ao início e perder o progresso?' }}</span>
+      <button type="button" aria-label="Confirmar ação" (click)="confirmarAcao()">Confirmar</button>
+      <button type="button" aria-label="Cancelar ação" (click)="cancelarAcao()">Cancelar</button>
+    </div>
+  } @else {
+    <button
+      type="button"
+      class="controle-icone botao-inicio-jogo"
+      aria-label="Voltar ao início do jogo"
+      title="Início do jogo"
+      (click)="solicitarAcao('inicio')"
+    >
+      <svg class="icone-linha" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="controle-icone botao-reiniciar"
+      aria-label="Reiniciar partida"
+      title="Reiniciar"
+      (click)="solicitarAcao('reiniciar')"
+    >
+      <svg class="icone-linha" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 0 0-14-5L4 8m0 0h5M4 8V3m0 10a8 8 0 0 0 14 5l2-2m0 0h-5m5 0v5" />
+      </svg>
+    </button>
+  }
+  <button
+    type="button"
+    class="controle-icone botao-pausar"
+    [attr.aria-label]="pausada ? 'Continuar partida' : 'Pausar partida'"
+    [attr.title]="pausada ? 'Continuar' : 'Pausar'"
+    (click)="alternarPausa.emit()"
+  >
+    @if (pausada) {
+      <svg class="icone-preenchido" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M7 4.5v15L19 12z" />
+      </svg>
+    } @else {
+      <svg class="icone-preenchido" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M6.5 4h4v16h-4zM13.5 4h4v16h-4z" />
+      </svg>
+    }
+  </button>
+</div>

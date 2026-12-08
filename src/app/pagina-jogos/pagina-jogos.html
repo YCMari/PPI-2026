@@ -1,0 +1,48 @@
+<section class="catalogo-pagina">
+  <div class="catalogo-destaque">
+    <div>
+      <span class="sobretitulo">SEU ESPAÇO DE DESAFIOS</span>
+      <h1>Todos os jogos <span>🎮</span></h1>
+      <p>Escolha uma atividade e treine no seu ritmo.</p>
+    </div>
+    <div class="catalogo-decoracao" aria-hidden="true">🧩</div>
+  </div>
+  <label class="catalogo-busca">
+    <span>⌕</span>
+    <input aria-label="Buscar jogo por nome ou categoria" placeholder="Buscar por jogo ou habilidade..." [ngModel]="busca()" (ngModelChange)="atualizarBusca($event)">
+  </label>
+  <div class="categoria-filtros" aria-label="Filtrar por categoria">
+    <button type="button" [class.selecionada]="categoria() === 'Todas'" (click)="definirCategoria('Todas')">Todas</button>
+    @for (item of categorias; track item) {
+      <button type="button" [class.selecionada]="categoria() === item" (click)="definirCategoria(item)">{{ item }}</button>
+    }
+  </div>
+  <div class="catalogo-contagem"><strong>{{ jogosFiltrados().length }} jogos</strong><span>Prontos para jogar</span></div>
+  @if (jogosFiltrados().length) {
+    <div class="jogos-grade">
+      @for (jogo of jogosFiltrados(); track jogo.id) {
+        <article class="jogo-cartao">
+          <div class="jogo-arte" [class]="'jogo-arte '+jogo.cor">
+            <span class="jogo-icone">{{ jogo.icone }}</span>
+            <span class="dificuldade-etiqueta" [class]="'dificuldade-etiqueta '+jogo.dificuldade.toLowerCase()">{{ jogo.dificuldade }}</span>
+            <span class="arte-brilho">✦</span>
+          </div>
+          <div class="jogo-corpo">
+            <small>{{ jogo.categoria }}</small>
+            <h2>{{ jogo.titulo }}</h2>
+            <p>{{ jogo.descricao }}</p>
+            <button class="jogar-botao" type="button" (click)="abrirJogo(jogo)">Jogar agora <span>→</span></button>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="vazio-estado">
+      <span>🔍</span>
+      <h2>Nenhum jogo encontrado</h2>
+      <p>Tente outro termo ou categoria.</p>
+      <button type="button" (click)="busca.set(''); definirCategoria('Todas')">Limpar filtros</button>
+    </div>
+  }
+  <p class="aviso-medico">Os jogos são recreativos e de estímulo. Não substituem avaliação ou tratamento médico.</p>
+</section>

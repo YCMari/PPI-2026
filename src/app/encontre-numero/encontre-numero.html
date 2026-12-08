@@ -1,0 +1,242 @@
+@if (jogoSelecionado(); as jogo) {
+  <main class="numero-pagina">
+    <header class="numero-cabecalho">
+      <button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">
+        ← <span>Todos os jogos</span>
+      </button>
+      <div class="numero-marca"><span>🔢</span> LeftBrained <i>·</i> Jogos de atenção</div>
+      <span class="cabecalho-enfeite" aria-hidden="true">✦</span>
+    </header>
+
+    <section class="numero-conteudo">
+      <div class="numero-titulo">
+        <span class="titulo-brilho" aria-hidden="true">✦</span>
+        <p>UM DESAFIO PARA SEUS OLHOS</p>
+        <h1>Encontre o Número</h1>
+        <span>Descubra a sequência escondida no tabuleiro! ✨</span>
+      </div>
+
+      @if (!iniciada) {
+        <section class="preparacao-cartao">
+          <div class="preparacao-copy">
+            <span class="sobretitulo">PRONTO PARA O DESAFIO?</span>
+            <h2>Encontre os números em ordem</h2>
+            <p>
+              Observe o número destacado, encontre-o na folha quadriculada e toque nele. A sequência
+              começa no 1 e avança a cada acerto.
+            </p>
+            <label for="dificuldade-numero">Nível de dificuldade</label>
+            <select id="dificuldade-numero" [(ngModel)]="dificuldade">
+              <option>Fácil</option>
+              <option>Médio</option>
+              <option>Difícil</option>
+            </select>
+            <button class="botao-principal" type="button" (click)="iniciarRodada()">
+              Começar partida <span>→</span>
+            </button>
+          </div>
+          <div class="preparacao-arte" aria-hidden="true">
+            <div class="mini-folha">
+              <span>8</span><span>3</span><span>12</span><span>1</span><span>6</span><span>10</span
+              ><span>4</span><span>9</span><span>2</span>
+            </div>
+            <span class="lupa">🔎</span><span class="estrela-arte">✦</span>
+          </div>
+          <div class="nivel-previa-numero">
+            <span>🔢 De 1 a 100</span><span>🎯 100 números</span>
+          </div>
+        </section>
+      } @else {
+        <section class="painel-partida">
+          <div class="status-partida">
+            <div class="status-item pontuacao-item">
+              <span class="status-icone">🏆</span
+              ><span
+                ><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></span
+              >
+            </div>
+            <div class="status-item">
+              <span class="status-icone">⏱️</span
+              ><span
+                ><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></span
+              >
+            </div>
+            <div class="status-item">
+              <span class="status-icone">🎯</span
+              ><span
+                ><small>Acertos</small
+                ><strong
+                  >{{ numerosEncontrados().length }} / {{ gradeNumerica().length }}</strong
+                ></span
+              >
+            </div>
+            <div class="status-item">
+              <span class="status-icone">❌</span
+              ><span
+                ><small>Erros</small><strong>{{ errosNumero }}</strong></span
+              >
+            </div>
+            <div class="controles-partida">
+              <span class="selo-dificuldade">{{ dificuldade }}</span>
+              <app-controles-partida
+                [pausada]="pausada"
+                (voltarInicio)="voltarParaInicio()"
+                (reiniciar)="iniciarRodada()"
+                (alternarPausa)="alternarPausa()"
+              ></app-controles-partida>
+            </div>
+          </div>
+
+          <div class="progresso-faixa">
+            <div>
+              <span>Progresso</span
+              ><strong>{{ numerosEncontrados().length }} de {{ gradeNumerica().length }}</strong>
+            </div>
+            <div
+              class="barra-progresso"
+              role="progressbar"
+              [attr.aria-valuenow]="numerosEncontrados().length"
+              [attr.aria-valuemax]="gradeNumerica().length"
+              aria-label="Progresso do desafio"
+            >
+              <span
+                [style.width.%]="
+                  gradeNumerica().length
+                    ? (numerosEncontrados().length / gradeNumerica().length) * 100
+                    : 0
+                "
+              ></span>
+            </div>
+          </div>
+
+          @if (!finalizada && !pausada) {
+            <div class="atividade-cabecalho">
+              <div>
+                <span class="sobretitulo">OLHOS BEM ABERTOS!</span>
+                <h2>Encontre em ordem crescente</h2>
+                <p>Toque no número solicitado na folha quadriculada.</p>
+              </div>
+              <div class="numero-alvo" aria-live="polite">
+                <small>PROCURE POR</small><strong>{{ numeroAlvo }}</strong>
+              </div>
+            </div>
+
+            <div class="folha-tabuleiro" role="group" aria-label="Tabuleiro de números de 1 a 100">
+              <div class="tabuleiro-celulas">
+                @for (casa of casasTabuleiro(); track casa.numero) {
+                  <button
+                    type="button"
+                    [style.left.%]="casa.x"
+                    [style.top.%]="casa.y"
+                    [style.transform]="'translate(-50%, -50%) rotate(' + casa.rotacao + 'deg)'"
+                    [class.encontrado]="numerosEncontrados().includes(casa.numero)"
+                    [class.erro-numero]="erroNumero() === casa.numero"
+                    [disabled]="numerosEncontrados().includes(casa.numero)"
+                    [attr.aria-label]="
+                      'Número ' +
+                      casa.numero +
+                      (numerosEncontrados().includes(casa.numero) ? ', encontrado' : '')
+                    "
+                    [attr.aria-pressed]="numerosEncontrados().includes(casa.numero)"
+                    (click)="escolherNumero(casa.numero)"
+                  >
+                    {{ casa.numero }}
+                  </button>
+                }
+              </div>
+            </div>
+            <p class="instrucao-tabuleiro">
+              <span>💡</span> Procure o número <strong>{{ numeroAlvo }}</strong> e toque nele para
+              marcar!
+            </p>
+          }
+
+          @if (retorno && !finalizada) {
+            <p class="retorno-numero" [class.retorno-erro]="retornoFoiErro" role="status">
+              {{ retorno }}
+            </p>
+          }
+
+          @if (pausada && !finalizada) {
+            <div class="pausa-cartao" role="status">
+              <span>Ⅱ</span>
+              <h2>Partida pausada</h2>
+              <p>Seu progresso está guardado. Continue quando estiver pronto.</p>
+              <button class="botao-principal" type="button" (click)="alternarPausa()">
+                Continuar partida
+              </button>
+            </div>
+          }
+
+          @if (finalizada) {
+            <div class="resultado-final">
+              <span class="resultado-icone">🎉</span>
+              <p>DESAFIO CONCLUÍDO</p>
+              <h2>{{ venceu ? 'Você conseguiu!' : 'Boa tentativa!' }}</h2>
+              <div class="resultado-resumo">
+                <div>
+                  <small>Pontuação</small><strong>{{ pontuacao }} pts</strong>
+                </div>
+                <div>
+                  <small>Tempo</small><strong>{{ tempoFormatado() }}</strong>
+                </div>
+                <div>
+                  <small>Erros</small><strong>{{ errosNumero }}</strong>
+                </div>
+              </div>
+              <div class="resultado-acoes resultado-acoes-vertical">
+                <button class="botao-principal resultado-jogar-novamente" type="button" (click)="iniciarRodada()">
+                  Jogar novamente
+                </button>
+                <button class="botao-secundario resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">
+                  Voltar ao início do jogo
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <section class="informacoes-numero">
+        <article class="info-cartao info-jogo">
+          <h2><span>🔎</span> O jogo Encontre o Número</h2>
+          <p>
+            Descubra os números espalhados pelo tabuleiro seguindo a sequência crescente, do menor
+            ao maior.
+          </p>
+        </article>
+        <article class="info-cartao">
+          <h2><span>🎮</span> Como jogar</h2>
+          <ol>
+            <li>Observe o número solicitado.</li>
+            <li>Localize-o no tabuleiro.</li>
+            <li>Toque nele e continue a sequência.</li>
+          </ol>
+        </article>
+        <article class="info-cartao">
+          <h2><span>🏆</span> Dicas e truques</h2>
+          <ul>
+            <li>Procure por áreas do tabuleiro, uma de cada vez.</li>
+            <li>Use os números já circulados como referência.</li>
+            <li>Respire e mantenha um ritmo constante.</li>
+          </ul>
+        </article>
+        <article class="info-cartao curiosidade-cartao">
+          <h2><span>⭐</span> Curiosidade</h2>
+          <p>
+            A busca visual usa atenção seletiva: o cérebro filtra o que vê para encontrar um alvo
+            entre vários elementos.
+          </p>
+        </article>
+      </section>
+      <div class="boa-sorte">
+        <span>✨</span>
+        <div><small>SEQUÊNCIA COMPLETA, MENTE AFIADA</small><strong>Boa sorte!</strong></div>
+        <span>🌟</span>
+      </div>
+      <p class="aviso-medico">
+        {{ jogo.titulo }} é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.
+      </p>
+    </section>
+  </main>
+}

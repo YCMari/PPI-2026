@@ -1,0 +1,113 @@
+<section class="palavra-busca-pagina">
+  <header class="jogo-cabecalho">
+    <button class="voltar-botao" type="button" aria-label="Voltar ao catálogo" (click)="sairDoJogo()">← <span>Jogos</span></button>
+    <div class="jogo-titulo"><span class="jogo-icone">🔎</span><div><small>LEFTBRAINED · LINGUAGEM</small><h1>Caça-palavras</h1></div></div>
+    @if (iniciada()) {
+      <div class="jogo-controles">
+        <span class="dificuldade-selo" [class]="'dificuldade-selo '+dificuldade().toLowerCase()">{{ dificuldade() }}</span>
+        <app-controles-partida
+          [pausada]="pausada()"
+          (voltarInicio)="voltarParaInicio()"
+          (reiniciar)="iniciarJogo()"
+          (alternarPausa)="alternarPausa()"
+        ></app-controles-partida>
+      </div>
+    } @else {
+      <span class="como-to-jogar">Selecione letras para formar palavras</span>
+    }
+  </header>
+
+  @if (!iniciada()) {
+    <div class="preparacao-disposicao">
+      <section class="preparacao-cartao">
+        <span class="preparacao-sobretitulo">PREPARE SUA PARTIDA</span>
+        <h2>Encontre as palavras escondidas</h2>
+        <p>Selecione uma letra e arraste até a última letra da palavra. Também é possível tocar na primeira e na última letra.</p>
+        <div class="preparacao-campos">
+          <label for="tema-palavra">Tema da rodada
+            <select id="tema-palavra" [ngModel]="idTema()" (ngModelChange)="idTema.set($event)">
+              @for (tema of temas; track tema.id) { <option [value]="tema.id">{{ tema.nome }}</option> }
+            </select>
+          </label>
+          <label for="dificuldade-palavra">Dificuldade
+            <select id="dificuldade-palavra" [ngModel]="dificuldade()" (ngModelChange)="dificuldade.set($event)">
+              <option>Fácil</option><option>Médio</option><option>Difícil</option>
+            </select>
+          </label>
+        </div>
+        <label class="cronometro-option"><input type="checkbox" [ngModel]="cronometroAtivo()" (ngModelChange)="cronometroAtivo.set($event)"> <span>⏱ Incluir cronômetro</span></label>
+        <div class="nivel-detalhes">
+          <span>▦ {{ tamanhoTabuleiro() }} × {{ tamanhoTabuleiro() }} letras</span>
+          <span>✦ {{ dificuldade() === 'Fácil' ? '5' : dificuldade() === 'Médio' ? '8' : '12' }} palavras</span>
+          <span>↗ {{ dificuldade() === 'Fácil' ? 'Horizontal e vertical' : 'Todas as direções' }}</span>
+        </div>
+        @if (mensagem()) { <p class="rodada-mensagem" role="status">{{ mensagem() }}</p> }
+        <button class="inicio-botao" type="button" [disabled]="carregando()" (click)="iniciarJogo()">
+          {{ carregando() ? 'Carregando vocabulário...' : 'Começar a jogar' }} <span>→</span>
+        </button>
+      </section>
+      <aside class="preparacao-arte">
+        <span class="arte-brilho brilho-a">✦</span><span class="arte-brilho brilho-b">✧</span>
+        <span class="lupa">🔎</span>
+        <div class="arte-letras"><span>L</span><span>E</span><span>T</span><span>R</span><span>A</span><span>S</span></div>
+        <h3>Uma palavra<br>de cada vez.</h3>
+        <p>Treine sua atenção no seu ritmo.</p>
+      </aside>
+    </div>
+  } @else {
+    <div class="rodada-metadados">
+      <div class="tema-rotulo"><span>✦</span><div><small>TEMA</small><strong>{{ temaAtual().nome }}</strong></div></div>
+      <div class="progresso-rotulo"><div><span>Progresso da partida</span><strong>{{ palavrasEncontradas().length }} de {{ palavrasDesafio().length }}</strong></div><div class="progresso-trilha"><span [style.width.%]="progresso()"></span></div></div>
+      @if (cronometroAtivo()) { <div class="cronometro-rotulo"><span>⏱</span><div><small>TEMPO</small><strong>{{ tempoFormatado() }}</strong></div></div> }
+    </div>
+
+    @if (concluida()) {
+      <section class="conclusao-cartao" aria-live="polite">
+        <span class="conclusao-brilho">✦</span><span class="conclusao-icone">🏆</span>
+        <small>RODADA CONCLUÍDA</small><h2>Mandou muito bem!</h2>
+        <p>Você encontrou todas as palavras de {{ temaAtual().nome }}.</p>
+        <div class="conclusao-estatisticas"><div><small>Pontuação</small><strong>{{ pontuacao() }} pts</strong></div><div><small>Palavras</small><strong>{{ palavrasEncontradas().length }} / {{ palavrasDesafio().length }}</strong></div><div><small>Tempo</small><strong>{{ cronometroAtivo() ? tempoFormatado() : 'Livre' }}</strong></div></div>
+        <div class="conclusao-acoes resultado-acoes resultado-acoes-vertical"><button class="inicio-botao resultado-jogar-novamente" type="button" (click)="iniciarJogo()">Jogar novamente <span>→</span></button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div>
+      </section>
+    } @else {
+      <div class="jogar-disposicao" [class.esta-pausada]="pausada()">
+        <section class="tabuleiro-cartao">
+          <div class="tabuleiro-cabecalho"><div><span class="tabuleiro-brilho">✦</span><div><h2>Encontre as palavras</h2><p>Arraste em linha reta para selecionar</p></div></div><span class="tabuleiro-tamanho">{{ tamanhoTabuleiro() }} × {{ tamanhoTabuleiro() }}</span></div>
+          <div #tabuleiro class="letra-tabuleiro" [class.esta-pausada]="pausada()" [style.--tamanho-grade]="tamanhoTabuleiro()" [attr.aria-label]="'Grade de letras, '+tamanhoTabuleiro()+' por '+tamanhoTabuleiro()">
+            <svg class="selecao-camada" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+              @for (palavra of palavrasEncontradas(); track palavra.palavra) {
+                <polyline class="palavra-linha encontrada-linha" [attr.points]="pontosSvg(palavra.celulas)" [attr.stroke]="palavra.cor" [attr.stroke-width]="larguraLinha()" />
+              }
+              @if (selecao().length > 1) {
+                <polyline class="palavra-linha ativa-linha" [class.invalida-linha]="selecaoInvalida().length > 1" [attr.points]="pontosSvg(selecao())" [attr.stroke]="selecaoInvalida().length > 1 ? '#e34d69' : '#7351da'" [attr.stroke-width]="larguraLinha()" />
+              }
+            </svg>
+            @for (letra of letrasTabuleiro(); track $index) {
+              <button type="button" class="letra-celula" [class.em-selecao]="selecao().includes($index)" [class.em-erro]="selecaoInvalida().includes($index)" [style.--cor-encontrada]="corCelula($index)" [attr.data-indice-celula]="$index" [attr.aria-label]="rotuloCelula(letra, $index)" [attr.aria-pressed]="selecao().includes($index)" (pointerdown)="aoPressionarPonteiro($event, $index)" (click)="aoSelecionarPeloTeclado($event, $index)"><span>{{ letra }}</span></button>
+            }
+          </div>
+          <p class="tabuleiro-dica"><span>ⓘ</span> As palavras podem estar na horizontal, vertical ou diagonal.</p>
+        </section>
+
+        <aside class="palavra-lista-cartao">
+          <div class="palavra-lista-cabecalho"><div><h2>Palavras da rodada</h2><p>Encontre todas para concluir</p></div><span class="palavra-contagem">{{ palavrasEncontradas().length }}/{{ palavrasDesafio().length }}</span></div>
+          <div class="palavra-progresso"><span [style.width.%]="progresso()"></span></div>
+          <ul class="palavra-lista">
+            @for (item of palavrasDesafio(); track item.palavra) {
+              <li [class.palavra-encontrada]="palavrasEncontradas().some((palavra) => palavra.palavra === item.palavra)" [style.--cor-encontrada]="palavrasEncontradas().find((palavra) => palavra.palavra === item.palavra)?.cor ?? null">
+                <span class="palavra-check">{{ palavrasEncontradas().some((palavra) => palavra.palavra === item.palavra) ? '✓' : '○' }}</span>
+                <span>{{ item.palavra }}</span>
+              </li>
+            }
+          </ul>
+          <div class="rodada-mensagem" [class.erro-mensagem]="selecaoInvalida().length > 0" role="status">{{ mensagem() || 'Dica: selecione a primeira e a última letra.' }}</div>
+          <div class="legenda"><span><i></i> Encontrada</span><span><i></i> A encontrar</span></div>
+        </aside>
+      </div>
+      @if (pausada()) {
+        <div class="pausa-sobreposicao"><span>Ⅱ</span><h2>Partida pausada</h2><p>Descanse um pouco. Seu progresso está guardado.</p><button class="inicio-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div>
+      }
+    }
+  }
+  <footer class="jogo-rodape"><span>LeftBrained <i>•</i> Treino leve, mente ativa</span><span>Jogo recreativo. Não substitui avaliação ou tratamento médico.</span></footer>
+</section>

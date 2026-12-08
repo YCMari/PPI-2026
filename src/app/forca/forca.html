@@ -1,0 +1,125 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="rodada-pagina">
+    <header class="rodada-cabecalho">
+      <button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button>
+      <span class="rodada-categoria">{{ jogo.categoria }}</span>
+    </header>
+    <section class="rodada-cartao" [class.sem-animacao]="!animacoesAtivas" [class.visual-suave]="intensidadeVisual === 'suave'">
+      <div class="rodada-titulo">
+        <span class="rodada-icone rosa">{{ jogo.icone }}</span>
+        <div><small>{{ jogo.categoria }} · VOCABULÁRIO</small><h1>{{ jogo.titulo }}</h1></div>
+      </div>
+      @if (!iniciada) {
+        <div class="jogo-introducao">
+          <div class="introducao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span>
+            <h2>Descubra a palavra</h2>
+            <p>Acerte as letras, use dicas com custo em pontos e acompanhe seus erros.</p>
+            <label for="dificuldade-forca">Dificuldade</label>
+            <select id="dificuldade-forca" [(ngModel)]="dificuldade">
+              <option>Fácil</option><option>Médio</option><option>Difícil</option>
+            </select>
+            <label for="modo-forca">Modo de jogo</label>
+            <select id="modo-forca" [(ngModel)]="modoPartida">
+              @for (modo of opcoesModoJogo(); track modo.valor) { <option [ngValue]="modo.valor">{{ modo.rotulo }}</option> }
+            </select>
+            @if (modoPartida === 'categorias') {
+              <label for="categoria-forca">Categoria</label>
+              <select id="categoria-forca" [(ngModel)]="categoriaForca">
+                @for (categoria of categoriasForca; track categoria) { <option [value]="categoria">{{ categoria }}</option> }
+              </select>
+            }
+            <app-configuracoes-jogo [sonsAtivos]="sonsAtivos" (sonsAtivosChange)="definirSonsAtivos($event)" [animacoesAtivas]="animacoesAtivas" (animacoesAtivasChange)="definirAnimacoesAtivas($event)" [intensidadeVisual]="intensidadeVisual" (intensidadeVisualChange)="definirIntensidadeVisual($event)"></app-configuracoes-jogo>
+            <div class="nivel-previa">
+              <span>✦ {{ dificuldade }}</span>
+              <span>♡ {{ limiteErrosForca() }} erros</span>
+              <span>♛ Recorde {{ recordePessoal() }} pts</span>
+              <span>⏱ Melhor {{ recordeTempoFormatado() }}</span>
+              <span>Partidas {{ partidasConcluidasPessoais() }}</span>
+              <span>Melhor série {{ maiorSequenciaPessoal() }}</span>
+            </div>
+            @if (retorno && !iniciada) { <p class="retorno" role="status">{{ retorno }}</p> }
+            <button class="principal-botao introducao-inicio" type="button" [disabled]="carregandoDesafio" (click)="iniciarRodada()">
+              {{ carregandoDesafio ? 'Carregando vocabulário...' : 'Começar partida' }} <span>→</span>
+            </button>
+          </div>
+          <div class="jogo-introducao-arte rosa" aria-hidden="true">
+            <span class="introducao-icone">🎯</span><div class="previa-palavra"><i></i><i></i><i></i><i></i></div><span class="arte-brilho">✦</span>
+          </div>
+        </div>
+      } @else {
+        <div class="jogo-estatisticas">
+          <span>⏱ <strong>{{ modoPartida === 'desafio' ? tempoRestanteFormatado() : tempoFormatado() }}</strong></span>
+          <span>Palavras <strong>{{ acertos }}{{ modoPartida === 'desafio' ? '/5' : '' }}</strong></span>
+          <span>Sequência <strong>{{ maiorSequencia }}</strong></span>
+          <span>Pontos <strong>{{ pontuacao }}</strong></span>
+          <span>Recorde <strong>{{ recordePessoal() }}</strong></span>
+          <span class="dificuldade-estatistica">{{ dificuldadeAtualPartida() }}</span>
+          <div class="rodada-controles">
+            <app-controles-partida [pausada]="pausada" [emAndamento]="iniciada && !finalizada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida>
+          </div>
+        </div>
+        <div class="progresso-partida" role="progressbar" aria-label="Progresso da partida" [attr.aria-valuenow]="progressoPartida()" aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="progressoPartida()"></span>
+        </div>
+        @if (!finalizada && !pausada) {
+          <div class="atividade-cabecalho">
+            <span class="atividade-icone rosa">🎯</span>
+            <div><h2>Descubra a palavra</h2><p>Use as letras do teclado virtual ou do teclado físico.</p></div>
+            <span class="erros-contador">{{ errosForca() }} / {{ limiteErrosForca() }} erros</span>
+          </div>
+          <section class="forca-contexto" aria-label="Dicas da palavra">
+            <div><small>CATEGORIA</small><strong>{{ categoriaPalavraForca }}</strong></div>
+            <p>{{ descricaoCategoriaForca }}</p>
+            <div class="forca-detalhes"><span>{{ palavraForca.length }} letras</span><span>{{ limiteErrosForca() - errosForca() }} erros restantes</span></div>
+          </section>
+          <div class="forca-etapa">
+            <svg viewBox="0 0 180 170" role="img" [attr.aria-label]="'Forca: ' + errosForca() + ' erros'">
+              <path d="M25 150h130M55 150V20h75v18M45 150h30" />
+              @if (errosForca() >= 1) { <circle cx="130" cy="52" r="15" /> }
+              @if (errosForca() >= 2) { <path d="M130 67v42" /> }
+              @if (errosForca() >= 3) { <path d="m130 77-24 18" /> }
+              @if (errosForca() >= 4) { <path d="m130 77 24 18" /> }
+              @if (errosForca() >= 5) { <path d="m130 109-20 27" /> }
+              @if (errosForca() >= 6) { <path d="m130 109 20 27" /> }
+              @if (errosForca() >= 7) { <path d="M122 47h2m12 0h2" /> }
+              @if (errosForca() >= 8) { <path d="M124 59q6-5 12 0" /> }
+            </svg>
+            <div class="forca-palavra" aria-label="Letras reveladas">
+              @for (letra of palavraForca.split(''); track $index) {
+                <span [class.revelada-letra]="letraReveladaForca(letra)">{{ letraReveladaForca(letra) ? letra : '' }}</span>
+              }
+            </div>
+          </div>
+          <div class="forca-acoes">
+            <button class="secundario-botao" type="button" [disabled]="dicasForcaReveladas.length >= 2 || carregandoDesafio" (click)="revelarDicaForca()">Revelar uma letra · 15 pts ({{ dicasForcaReveladas.length }}/2)</button>
+            @if (modoPartida === 'sequencia') { <button class="secundario-botao" type="button" (click)="finalizarPartidaInfinita()">Encerrar sequência</button> }
+          </div>
+          <div class="forca-teclado" aria-label="Teclado de letras">
+            @for (letra of teclado; track letra) {
+              <button type="button" [class]="classeTeclaForca(letra)" [disabled]="carregandoDesafio || letraUsadaForca(letra)" [attr.aria-label]="'Letra ' + letra" [attr.aria-pressed]="letraUsadaForca(letra)" (click)="escolherLetraForca(letra)">{{ letra }}</button>
+            }
+          </div>
+          @if (carregandoDesafio) { <p class="forca-carregando" role="status">Preparando a próxima palavra…</p> }
+        }
+        @if (retorno) { <p class="retorno" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) {
+          <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div>
+        }
+        @if (finalizada) {
+          <div class="resultado-resumo">
+            <div><small>Resultado</small><strong>{{ venceu ? 'Concluída!' : 'Boa tentativa!' }}</strong></div>
+            <div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div>
+            <div><small>Palavras / erros</small><strong>{{ acertos }} / {{ erros }}</strong></div>
+            <div><small>Precisão</small><strong>{{ precisaoPartida() }}%</strong></div>
+            <div><small>Média / palavra</small><strong>{{ tempoMedioQuestao() }}s</strong></div>
+            <div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div>
+          </div>
+          @if (conquistasDesbloqueadas.length) { <p class="conquistas-desbloqueadas">🏆 {{ conquistasDesbloqueadas.join(' · ') }}</p> }
+          <div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div>
+        }
+      }
+    </section>
+    <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+  </section>
+}

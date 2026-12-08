@@ -1,0 +1,93 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="rodada-pagina">
+    <header class="rodada-cabecalho"><button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button><span class="rodada-categoria">{{ jogo.categoria }}</span></header>
+    <section class="rodada-cartao">
+      <div class="rodada-titulo"><span class="rodada-icone ceu">{{ jogo.icone }}</span><div><small>{{ jogo.categoria }} · JOGO RÁPIDO</small><h1>{{ jogo.titulo }}</h1></div></div>
+      @if (!iniciada) {
+        <div class="jogo-introducao">
+          <div class="introducao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span><h2>Descubra a palavra secreta</h2>
+            <p>Leia as pistas, faça tentativas e use a proximidade de significado para chegar à resposta.</p>
+            <label for="dificuldade-contexto">Nível de dificuldade</label>
+            <select id="dificuldade-contexto" [(ngModel)]="dificuldade"><option>Fácil</option><option>Médio</option><option>Difícil</option></select>
+            <div class="nivel-previa"><span>✦ {{ dificuldade }}</span><span>💡 Dicas reveladas ao longo da rodada</span></div>
+            @if (retorno && !iniciada) { <p class="retorno" role="status">{{ retorno }}</p> }
+            <button class="principal-botao introducao-inicio" type="button" [disabled]="carregandoDesafio" (click)="iniciarRodada()">
+              {{ carregandoDesafio ? 'Preparando desafio...' : 'Começar partida' }} <span>→</span>
+            </button>
+          </div>
+          <div class="jogo-introducao-arte ceu" aria-hidden="true"><span class="introducao-icone">💬</span><div class="previa-contexto"><span>MAR <b>94</b></span><span>PRAIA <b>88</b></span><span>??? <b>?</b></span></div><span class="arte-brilho">✦</span></div>
+        </div>
+      } @else {
+        <div class="jogo-estatisticas"><span>⏱ <strong>{{ tempoFormatado() }}</strong></span><span>Tentativas <strong>{{ tentativas }}</strong></span><span class="dificuldade-estatistica">{{ dificuldade }}</span><div class="rodada-controles"><app-controles-partida [pausada]="pausada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida></div></div>
+        @if (jogo.id === 'contexto') {
+          <details class="contexto-seletor-data">
+            <summary>Desafio de {{ formatarDataContexto(dataContextoSelecionada) }} <span>Ver dias anteriores</span></summary>
+            <div class="contexto-datas" aria-label="Selecionar desafio diário">
+              @for (data of datasDesafiosContexto; track data; let indice = $index) {
+                <button
+                  type="button"
+                  [class.selecionada]="data === dataContextoSelecionada"
+                  [attr.aria-pressed]="data === dataContextoSelecionada"
+                  [disabled]="carregandoDesafio || validandoPalpite"
+                  (click)="selecionarDataContexto(data)"
+                >{{ indice === 0 ? 'Hoje' : formatarDataContexto(data) }}</button>
+              }
+            </div>
+          </details>
+        }
+        @if (!finalizada && !pausada) {
+          <div class="atividade-cabecalho"><span class="atividade-icone ceu">💬</span><div><h2>Use as pistas</h2><p>{{ desafioContexto.enunciado }}</p></div></div>
+          <div class="contexto-painel">
+            <div class="contexto-dicas"><span class="dica-rotulo">PISTAS</span>@for (dica of dicasContextoReveladas(); track $index) { <p><b>{{ $index + 1 }}</b>{{ dica }}</p> }</div>
+            @if (palpitesContexto().length) {
+              <div class="contexto-historico">
+                <span class="dica-rotulo">SUAS TENTATIVAS</span>
+                @for (palpite of palpitesContexto(); track palpite.palavra; let indice = $index) {
+                  <div
+                    class="contexto-palpite"
+                    [class.melhor-palpite]="indice === 0"
+                    [style.--cor-palpite]="corPalpite(palpite.proximidade)"
+                    [attr.aria-label]="palpite.palavra + ', ' + palpite.proximidade + ' por cento de proximidade'"
+                  >
+                    <span>{{ palpite.palavra }}</span>
+                    @if (indice === 0) { <small>Melhor</small> }
+                    <b>{{ palpite.proximidade }}%</b>
+                    <i aria-hidden="true" [style.width.%]="palpite.proximidade"></i>
+                  </div>
+                }
+                <p class="contexto-info-ranking">Classificação demonstrativa; não representa similaridade semântica real.</p>
+              </div>
+            }
+          </div>
+          <form class="resposta-form" (ngSubmit)="enviarResposta()">
+            <input class="texto-input" aria-label="Digite uma palavra" placeholder="Qual é a palavra?" [(ngModel)]="resposta" name="resposta" autocomplete="off" [disabled]="validandoPalpite">
+            <button class="principal-botao" [disabled]="validandoPalpite" type="submit">
+              {{ validandoPalpite ? 'Validando...' : 'Enviar palpite' }}
+            </button>
+          </form>
+        }
+        @if (retorno) { <p class="retorno" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) { <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div> }
+        @if (finalizada) {
+          @if (jogo.id === 'contexto' && palpitesContexto().length) {
+            <div class="contexto-historico contexto-final-historico" aria-label="Resultado da palavra encontrada">
+              <span class="dica-rotulo">MELHOR RESULTADO</span>
+              @for (palpite of palpitesContexto(); track palpite.palavra) {
+                <div class="contexto-palpite" [class.melhor-palpite]="palpite.proximidade === 100" [style.--cor-palpite]="corPalpite(palpite.proximidade)">
+                  <span>{{ palpite.palavra }}</span>
+                  @if (palpite.proximidade === 100) { <small>Palavra encontrada</small> } @else { <small>Palpite</small> }
+                  <b>{{ palpite.proximidade }}%</b>
+                  <i aria-hidden="true" [style.width.%]="palpite.proximidade"></i>
+                </div>
+              }
+            </div>
+          }
+          <div class="resultado-resumo"><div><small>Resultado</small><strong>{{ venceu ? 'Concluída!' : 'Boa tentativa!' }}</strong></div><div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div><div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div></div>
+          <div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div>
+        }
+      }
+    </section>
+    <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+  </section>
+}

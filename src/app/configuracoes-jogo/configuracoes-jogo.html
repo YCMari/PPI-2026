@@ -1,0 +1,12 @@
+<details class="configuracoes-jogo">
+  <summary>⚙ Configurações</summary>
+  <div class="configuracoes-opcoes">
+    <label><input type="checkbox" name="som" [ngModel]="sonsAtivos" (ngModelChange)="sonsAtivosChange.emit($event)"> Sons de feedback</label>
+    <label><input type="checkbox" name="animacoes" [ngModel]="animacoesAtivas" (ngModelChange)="animacoesAtivasChange.emit($event)"> Animações</label>
+    <label for="intensidade-visual">Intensidade visual</label>
+    <select id="intensidade-visual" name="intensidadeVisual" [ngModel]="intensidadeVisual" (ngModelChange)="intensidadeVisualChange.emit($event)">
+      <option value="normal">Padrão</option>
+      <option value="suave">Suave</option>
+    </select>
+  </div>
+</details>

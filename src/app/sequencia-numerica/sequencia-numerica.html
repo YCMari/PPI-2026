@@ -1,0 +1,111 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="rodada-pagina">
+    <header class="rodada-cabecalho">
+      <button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button>
+      <span class="rodada-categoria">{{ jogo.categoria }}</span>
+    </header>
+    <section class="rodada-cartao" [class.sem-animacao]="!animacoesAtivas" [class.visual-suave]="intensidadeVisual === 'suave'">
+      <div class="rodada-titulo">
+        <span class="rodada-icone menta">{{ jogo.icone }}</span>
+        <div><small>{{ jogo.categoria }} · RACIOCÍNIO LÓGICO</small><h1>{{ jogo.titulo }}</h1></div>
+      </div>
+      @if (!iniciada) {
+        <div class="jogo-introducao">
+          <div class="introducao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span>
+            <h2>Descubra o próximo número</h2>
+            <p>Identifique padrões aritméticos, alternados, primos, Fibonacci e potências.</p>
+            <label for="dificuldade-sequencia">Dificuldade</label>
+            <select id="dificuldade-sequencia" [(ngModel)]="dificuldade">
+              <option>Fácil</option><option>Médio</option><option>Difícil</option>
+            </select>
+            <label for="modo-sequencia">Modo de jogo</label>
+            <select id="modo-sequencia" [(ngModel)]="modoPartida">
+              @for (modo of opcoesModoJogo(); track modo.valor) { <option [ngValue]="modo.valor">{{ modo.rotulo }}</option> }
+            </select>
+            <app-configuracoes-jogo [sonsAtivos]="sonsAtivos" (sonsAtivosChange)="definirSonsAtivos($event)" [animacoesAtivas]="animacoesAtivas" (animacoesAtivasChange)="definirAnimacoesAtivas($event)" [intensidadeVisual]="intensidadeVisual" (intensidadeVisualChange)="definirIntensidadeVisual($event)"></app-configuracoes-jogo>
+            <div class="nivel-previa">
+              <span>✦ {{ dificuldade }}</span>
+              <span>♛ Recorde {{ recordePessoal() }} pts</span>
+              <span>⏱ Melhor {{ recordeTempoFormatado() }}</span>
+              <span>Partidas {{ partidasConcluidasPessoais() }}</span>
+              <span>Melhor série {{ maiorSequenciaPessoal() }}</span>
+            </div>
+            <button class="principal-botao introducao-inicio" type="button" (click)="iniciarRodada()">Começar partida <span>→</span></button>
+          </div>
+          <div class="jogo-introducao-arte menta" aria-hidden="true">
+            <span class="introducao-icone">➕</span>
+            <div class="previa-sequencia"><span>3</span><i>→</i><span>6</span><i>→</i><span>9</span><b>?</b></div>
+            <span class="arte-brilho">✦</span>
+          </div>
+        </div>
+      } @else {
+        <div class="jogo-estatisticas">
+          <span>⏱ <strong>{{ modoPartida === 'tempo' ? tempoRestanteFormatado() : tempoFormatado() }}</strong></span>
+          <span>Questões <strong>{{ questoesConcluidas }}{{ modoPartida === 'classico' || modoPartida === 'precisao' ? '/10' : '' }}</strong></span>
+          <span>Acertos <strong>{{ acertos }}</strong></span>
+          <span>Sequência <strong>{{ maiorSequencia }}</strong></span>
+          <span>Pontos <strong>{{ pontuacao }}</strong></span>
+          <span>Recorde <strong>{{ recordePessoal() }}</strong></span>
+          <span class="dificuldade-estatistica">{{ dificuldadeAtualPartida() }}</span>
+          <div class="rodada-controles">
+            <app-controles-partida [pausada]="pausada" [emAndamento]="iniciada && !finalizada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida>
+          </div>
+        </div>
+        <div class="progresso-partida" role="progressbar" aria-label="Progresso da partida" [attr.aria-valuenow]="progressoPartida()" aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="progressoPartida()"></span>
+        </div>
+        @if (!finalizada && !pausada) {
+          <div class="atividade-cabecalho">
+            <span class="atividade-icone menta">➕</span>
+            <div><h2>Complete a sequência</h2><p>Compare os termos e encontre a regra.</p></div>
+          </div>
+          <div class="sequencia-tabuleiro">
+            @for (valor of valoresSequencia(); track $index) { <span>{{ valor }}</span><i>→</i> }
+            <strong>?</strong>
+          </div>
+          <div class="dica-acoes">
+            @if (!dicaSequenciaRevelada) {
+              <button class="secundario-botao" type="button" (click)="revelarDicaSequencia()">Usar dica · 10 pts</button>
+            } @else { <p class="dica-texto" role="status">💡 {{ dicaSequencia }}</p> }
+          </div>
+          <div class="alternativas-sequencia" aria-label="Respostas alternativas">
+            @for (alternativa of alternativasSequencia(); track alternativa) {
+              <button type="button" (click)="responderAlternativaSequencia(alternativa)">{{ alternativa }}</button>
+            }
+          </div>
+          <form class="resposta-form" (ngSubmit)="enviarResposta()">
+            <input class="texto-input" type="number" step="1" inputmode="numeric" [attr.aria-label]="'Sua resposta para ' + jogo.titulo" placeholder="Ou digite o próximo número" [(ngModel)]="resposta" name="resposta" autocomplete="off">
+            <button class="principal-botao" [disabled]="!resposta.trim()" type="submit">Responder</button>
+          </form>
+          @if (modoPartida === 'infinito') { <button class="secundario-botao encerrar-infinito" type="button" (click)="finalizarPartidaInfinita()">Encerrar partida</button> }
+          @if (historicoRespostas().length) {
+            <ol class="historico-respostas" aria-label="Histórico recente">
+              @for (item of historicoRespostas(); track $index) {
+                <li [class.resposta-correta]="item.correta"><span>{{ item.enunciado }}</span><strong>{{ item.correta ? '✓ ' : '✗ ' }}{{ item.resposta }}</strong></li>
+              }
+            </ol>
+          }
+        }
+        @if (retorno) { <p class="retorno" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) {
+          <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div>
+        }
+        @if (finalizada) {
+          <div class="resultado-resumo">
+            <div><small>Resultado</small><strong>{{ venceu ? 'Concluída!' : 'Boa tentativa!' }}</strong></div>
+            <div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div>
+            <div><small>Acertos / erros</small><strong>{{ acertos }} / {{ erros }}</strong></div>
+            <div><small>Precisão</small><strong>{{ precisaoPartida() }}%</strong></div>
+            <div><small>Média / questão</small><strong>{{ tempoMedioQuestao() }}s</strong></div>
+            <div><small>Melhor sequência</small><strong>{{ maiorSequencia }}</strong></div>
+            <div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div>
+          </div>
+          @if (conquistasDesbloqueadas.length) { <p class="conquistas-desbloqueadas">🏆 {{ conquistasDesbloqueadas.join(' · ') }}</p> }
+          <div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div>
+        }
+      }
+    </section>
+    <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+  </section>
+}

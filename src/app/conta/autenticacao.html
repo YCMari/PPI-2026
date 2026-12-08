@@ -1,0 +1,59 @@
+<div class="autenticacao-pagina">
+  <a class="autenticacao-voltar" routerLink="/">← Voltar ao início</a>
+  <main class="autenticacao-cartao">
+    <a class="autenticacao-marca" routerLink="/" aria-label="LeftBrained início">
+      <span aria-hidden="true">🧠</span>
+      <b>Left<span>Brained</span></b>
+    </a>
+    <span class="autenticacao-sobretitulo">SUA MENTE EM MOVIMENTO</span>
+    <h1>{{ cadastro() ? 'Crie sua conta' : 'Boas-vindas de volta' }}</h1>
+    <p class="autenticacao-descricao">{{ cadastro() ? 'Crie uma conta e personalize sua identidade em seguida.' : 'Entre na sua conta para continuar.' }}</p>
+
+    @if (erro()) {
+      <p class="autenticacao-erro" role="alert">{{ erro() }}</p>
+    } @else if (erroSessao()) {
+      <div class="autenticacao-erro" role="alert">
+        <p>{{ erroSessao() }}</p>
+        <button type="button" class="autenticacao-tentar" (click)="tentarCarregarSessao()">Tentar novamente</button>
+      </div>
+    }
+
+    <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+      <label for="email-conta">E-mail</label>
+      <input id="email-conta" type="email" formControlName="email" autocomplete="email" placeholder="voce@exemplo.com">
+      @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+        <small class="campo-erro">Digite um e-mail válido.</small>
+      }
+
+      <label for="senha-conta">Senha</label>
+      <input id="senha-conta" type="password" formControlName="senha" [attr.autocomplete]="cadastro() ? 'new-password' : 'current-password'" placeholder="Pelo menos 8 caracteres">
+      @if (formulario.controls.senha.touched && formulario.controls.senha.invalid) {
+        <small class="campo-erro">A senha deve ter pelo menos 8 caracteres.</small>
+      }
+
+      @if (cadastro()) {
+        <label for="confirmar-senha">Confirme sua senha</label>
+        <input id="confirmar-senha" type="password" formControlName="confirmarSenha" autocomplete="new-password" placeholder="Digite a senha novamente">
+        @if (formulario.controls.confirmarSenha.touched && formulario.hasError('confirmacaoObrigatoria')) {
+          <small class="campo-erro">Confirme sua senha.</small>
+        } @else if (formulario.controls.confirmarSenha.touched && formulario.hasError('senhasDiferentes')) {
+          <small class="campo-erro">As senhas não correspondem.</small>
+        }
+      }
+
+      <button class="autenticacao-enviar" type="submit" [disabled]="enviando()">
+        {{ enviando() ? 'Aguarde...' : cadastro() ? 'Criar conta' : 'Entrar' }}
+      </button>
+    </form>
+
+    <p class="autenticacao-alternativa">
+      {{ cadastro() ? 'Já tem uma conta?' : 'Ainda não tem uma conta?' }}
+      <a [routerLink]="cadastro() ? '/entrar' : '/criar-conta'">
+        {{ cadastro() ? 'Entrar' : 'Criar conta' }}
+      </a>
+    </p>
+    <small class="autenticacao-nota">
+      {{ cadastro() ? 'Seu nome de usuário e avatar serão gerados para você.' : 'Suas informações de perfil são privadas da sua conta.' }}
+    </small>
+  </main>
+</div>

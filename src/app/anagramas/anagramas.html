@@ -1,0 +1,113 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="anagrama-pagina">
+    <header class="anagrama-cabecalho">
+      <button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button>
+      <div class="titulo-jogo"><span class="titulo-icone">🧩</span><div><small>LeftBrained · {{ jogo.categoria }}</small><h1>Anagramas</h1></div></div>
+      <button class="como-jogar" type="button" (click)="retorno = 'Monte as palavras encontrando as letras cruzadas no tabuleiro.'">Como jogar</button>
+    </header>
+
+    <section class="anagrama-cartao">
+      @if (!iniciada) {
+        <div class="preparacao-anagrama">
+          <div class="preparacao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span>
+            <h2>Descubra todas as palavras</h2>
+            <p>Encontre palavras cruzadas organizando as peças de letras disponíveis.</p>
+            <label for="dificuldade-anagramas">Nível de dificuldade</label>
+            <select id="dificuldade-anagramas" [(ngModel)]="dificuldade"><option>Fácil</option><option>Médio</option><option>Difícil</option></select>
+            <div class="nivel-previa"><span>✦ {{ dificuldade }}</span><span>🔤 Letras embaralhadas</span></div>
+            @if (retorno && !iniciada) { <p class="retorno" role="status">{{ retorno }}</p> }
+            <button class="principal-botao introducao-inicio" type="button" [disabled]="carregandoDesafio" (click)="iniciarRodada()">
+              {{ carregandoDesafio ? 'Carregando vocabulário...' : 'Começar partida' }} <span>→</span>
+            </button>
+          </div>
+          <div class="preparacao-arte" aria-hidden="true">
+            <span class="brilho-esquerdo">✦</span><span class="brilho-direito">★</span>
+            <div class="arte-tabuleiro">
+              <span>R</span><span>A</span><span>P</span><span>I</span><span>D</span><span>O</span>
+              <span></span><span>L</span><span></span><span>V</span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="status-anagrama">
+          <div class="pontuacao-ouro"><span>🏆</span><div><small>Pontuação</small><strong>{{ pontuacao || 100 }} pts</strong></div></div>
+          <div class="progresso-anagrama">
+            <div><strong><span class="check-mini">✓</span> {{ palavrasEncontradas.length }} / {{ palavrasAnagrama.length }}</strong><span>{{ progressoAnagrama() }}%</span></div>
+            <div class="barra-progresso"><span [style.width.%]="progressoAnagrama()"></span></div>
+          </div>
+          <div class="dificuldade-relogio"><span class="selo-dificuldade">{{ dificuldade }}</span><span class="relogio">⏱ {{ tempoFormatado() }}</span></div>
+          <div class="controles-anagrama"><app-controles-partida [pausada]="pausada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida></div>
+        </div>
+
+        @if (!finalizada && !pausada) {
+          <div class="area-jogo">
+            <section class="tabuleiro-anagrama" [style.--colunas]="colunasGrade" [style.--linhas]="linhasGrade">
+              <div class="grade-anagrama">
+                @for (linha of gradeAnagrama; track $index; let r = $index) {
+                  @for (letraGrade of linha; track $index; let c = $index) {
+                    @if (letraGrade) {
+                      <div class="celula-anagrama" [class.revelada]="!!celulaVisivel(r, c)" [style.--cor-palavra]="corCelula(r, c)">
+                        {{ celulaVisivel(r, c) }}
+                      </div>
+                    } @else {
+                      <div class="celula-vazia"></div>
+                    }
+                  }
+                }
+              </div>
+            </section>
+
+            <aside class="lista-palavras">
+              <div class="lista-titulo"><div><span>✦</span><h2>Palavras</h2></div><b>{{ palavrasEncontradas.length }}/{{ palavrasAnagrama.length }}</b></div>
+              <div class="lista-progresso"><span [style.width.%]="progressoAnagrama()"></span></div>
+              <ul>
+                @for (palavra of palavrasAnagrama; track palavra) {
+                  <li [class.encontrada]="palavraEncontrada(palavra)" [style.--cor-palavra]="corPalavra(palavra)">
+                    <span class="palavra-check">{{ palavraEncontrada(palavra) ? '✓' : '•' }}</span>
+                    <span>{{ palavraEncontrada(palavra) ? palavra : '_ '.repeat(palavra.length).trim() }}</span>
+                  </li>
+                }
+              </ul>
+              <button class="botao-dica" type="button" [disabled]="pistasRestantes <= 0" (click)="revelarPista()">💡 Revelar dica <b>{{ pistasRestantes }}</b></button>
+            </aside>
+          </div>
+
+          <section class="controle-palavra">
+            <div class="montagem-label"><span>Monte sua palavra</span><small>Use o teclado ou toque nas peças</small></div>
+            <div class="resposta-anagrama anagrama-resposta" aria-label="Palavra formada">
+              @for (indice of selecaoAnagrama(); track $index) {
+                <button type="button" class="peca-selecionada" (click)="removerLetraAnagrama(indice)" [attr.aria-label]="'Remover ' + letrasAnagrama()[indice]"><span>{{ letrasAnagrama()[indice] }}</span></button>
+              }
+              @if (!selecaoAnagrama().length) { <span class="placeholder-resposta">Toque nas letras abaixo</span> }
+            </div>
+            <div class="pecas-anagrama anagrama-pecas">
+              @for (letra of letrasAnagrama(); track $index) {
+                <button type="button" [class.selecionada]="selecaoAnagrama().includes($index)" [disabled]="selecaoAnagrama().includes($index)" [style.--tom]="['#8d78d9','#55bdd1','#ed7aa7','#f2bd50','#63b58c','#748fdc'][$index % 6]" (click)="selecionarLetraAnagrama($index)">{{ letra }}</button>
+              }
+            </div>
+            <div class="acoes-anagrama">
+              <button class="botao-embaralhar" type="button" (click)="embaralharAnagrama()">⟳ Embaralhar</button>
+              <button class="botao-apagar" type="button" [disabled]="!selecaoAnagrama().length" (click)="desfazerLetraAnagrama()">⌫ Apagar</button>
+              <button class="botao-confirmar" type="button" [disabled]="!selecaoAnagrama().length" (click)="confirmarAnagrama()">✓ Confirmar</button>
+            </div>
+          </section>
+        }
+
+        @if (retorno) { <p class="feedback-anagrama" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) { <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div> }
+        @if (finalizada) {
+          <div class="celebracao"><span>★</span><div><small>{{ venceu ? 'PARABÉNS!' : 'RESULTADO' }}</small><h2>{{ venceu ? 'Tabuleiro completo!' : 'Boa tentativa!' }}</h2></div></div>
+          <div class="resultado-resumo"><div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div><div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div><div><small>Palavras</small><strong>{{ palavrasEncontradas.length }}/{{ palavrasAnagrama.length }}</strong></div></div>
+          <div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div>
+        }
+      }
+    </section>
+    <div class="informacoes-anagrama">
+      <section><h2><span>ⓘ</span> O jogo de Anagramas</h2><p>Monte as palavras usando as peças coloridas. Letras em cruzamentos podem fazer parte de mais de uma resposta.</p></section>
+      <section><h2><span>💡</span> Dicas e truques</h2><p>Comece pelas palavras maiores. Use o teclado físico e pressione Enter para confirmar.</p></section>
+      <section><h2><span>🎮</span> Como jogar</h2><ol><li>Toque nas letras para montar.</li><li>As cruzadas compartilham letras.</li><li>Encontre todas as palavras.</li></ol></section>
+      <section class="historico-anagrama"><h2><span>🏆</span> Conquistas</h2><p>Completar o tabuleiro concede até <strong>{{ dificuldade === 'Difícil' ? 300 : dificuldade === 'Médio' ? 200 : 100 }} pontos</strong>.</p></section>
+    </div>
+  </section>
+}

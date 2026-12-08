@@ -1,0 +1,37 @@
+@if (jogoSelecionado(); as jogo) {
+  <section class="rodada-pagina">
+    <header class="rodada-cabecalho"><button class="voltar-botao" type="button" (click)="voltarAoCatalogo()">← <span>Todos os jogos</span></button><span class="rodada-categoria">{{ jogo.categoria }}</span></header>
+    <section class="rodada-cartao">
+      <div class="rodada-titulo"><span class="rodada-icone pessego">{{ jogo.icone }}</span><div><small>{{ jogo.categoria }} · JOGO RÁPIDO</small><h1>{{ jogo.titulo }}</h1></div></div>
+      @if (!iniciada) {
+        <div class="jogo-introducao">
+          <div class="introducao-copy">
+            <span class="sobretitulo">PREPARE SUA PARTIDA</span><h2>Encontre todos os pares</h2>
+            <p>Observe a posição das cartas e tente lembrar onde está cada figura para formar os pares.</p>
+            <label for="tamanho-grade-memoria">Tamanho da grade</label>
+            <select id="tamanho-grade-memoria" [ngModel]="tamanhoGradeMemoria" (ngModelChange)="atualizarTamanhoGradeMemoria($event)">
+              @for (tamanho of tamanhosGradeMemoria; track tamanho) { <option [value]="tamanho">{{ tamanho }} x {{ tamanho }}</option> }
+            </select>
+            <div class="nivel-previa"><span>✦ {{ dificuldade }}</span><span>🃏 {{ paresMemoria() }} pares</span></div>
+            <button class="principal-botao introducao-inicio" type="button" (click)="iniciarRodada()">Começar partida <span>→</span></button>
+          </div>
+          <div class="jogo-introducao-arte pessego" aria-hidden="true"><div class="previa-memoria"><span>🌈</span><span>?</span><span>🍋</span><span>?</span></div><span class="arte-brilho">✦</span></div>
+        </div>
+      } @else {
+        <div class="jogo-estatisticas"><span>⏱ <strong>{{ tempoFormatado() }}</strong></span><span>Jogadas <strong>{{ tentativas }}</strong></span><span class="dificuldade-estatistica">{{ dificuldade }}</span><div class="rodada-controles"><app-controles-partida [pausada]="pausada" (voltarInicio)="voltarParaInicio()" (reiniciar)="iniciarRodada()" (alternarPausa)="alternarPausa()"></app-controles-partida></div></div>
+        @if (!finalizada && !pausada) {
+          <div class="atividade-cabecalho"><span class="atividade-icone pessego">🧠</span><div><h2>Encontre os pares</h2><p>Observe a posição das cartas antes de virá-las.</p></div><span class="pares-contador">{{ paresEncontrados() }} / {{ cartas().length / 2 }}</span></div>
+          <div class="memoria-grade" [style.--colunas]="tamanhoGradeMemoria">
+            @for (carta of cartas(); track $index) {
+              <button type="button" [class.revelada]="carta.virada || carta.combinada" [class.combinada]="carta.combinada" [attr.aria-label]="carta.virada || carta.combinada ? 'Carta '+carta.icone : 'Carta escondida'" [attr.aria-pressed]="carta.virada || carta.combinada" (click)="virarCarta($index)"><span>{{ carta.virada || carta.combinada ? carta.icone : '✦' }}</span></button>
+            }
+          </div>
+        }
+        @if (retorno) { <p class="retorno" [class.sucesso]="finalizada && venceu" role="status">{{ retorno }}</p> }
+        @if (pausada && !finalizada) { <div class="pausa-cartao" role="status"><span>Ⅱ</span><h2>Partida pausada</h2><p>Seu progresso está guardado. Continue quando estiver pronto.</p><button class="principal-botao" type="button" (click)="alternarPausa()">Continuar partida</button></div> }
+        @if (finalizada) { <div class="resultado-resumo"><div><small>Resultado</small><strong>{{ venceu ? 'Concluída!' : 'Boa tentativa!' }}</strong></div><div><small>Pontuação</small><strong>{{ pontuacao }} pts</strong></div><div><small>Tempo</small><strong>{{ tempoFormatado() }}</strong></div></div><div class="resultado-acoes resultado-acoes-vertical"><button class="principal-botao resultado-jogar-novamente" type="button" (click)="iniciarRodada()">Jogar novamente</button><button class="secundario-botao resultado-voltar-inicio" type="button" (click)="voltarParaInicio()">Voltar ao início do jogo</button></div> }
+      }
+    </section>
+    <p class="aviso-medico">O LeftBrained é recreativo e de estímulo. Não substitui avaliação ou tratamento médico.</p>
+  </section>
+}
